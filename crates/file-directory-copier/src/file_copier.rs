@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::sync;
+use crate::asynchronous;
 
 /// Copies or moves a single file into a destination directory.
 ///
@@ -28,26 +28,27 @@ impl FileCopier {
         }
     }
 
-    /// Copies the file, leaving the source file in place.
+    /// Asynchronously copies the file, leaving the source file in place.
     ///
     /// The copy is staged to a temporary file first and renamed to the final
-    /// destination only after the copy fully succeeds.
+    /// destination only after the copy fully succeeds. A Tokio runtime is
+    /// required to await this method.
     ///
     /// # Errors
     ///
     /// Returns an error when the source file is missing, is a special file,
     /// the destination cannot be created, or the source and destination are
     /// the same path. A failed copy never removes the source file.
-    pub fn copy(&self) -> std::io::Result<()> {
-        sync::copy_file(&self.file_path, &self.destination_file())
+    pub async fn copy_async(&self) -> std::io::Result<()> {
+        asynchronous::copy_file(&self.file_path, &self.destination_file()).await
     }
 
-    /// Copies the file and removes the source file afterwards.
+    /// Asynchronously copies the file and removes the source file afterwards.
     ///
     /// If removing the source file fails, an error is returned and the
     /// destination file is kept.
-    pub fn move_file(&self) -> std::io::Result<()> {
-        sync::move_file(&self.file_path, &self.destination_file())
+    pub async fn move_file_async(&self) -> std::io::Result<()> {
+        asynchronous::move_file(&self.file_path, &self.destination_file()).await
     }
 
     fn destination_file(&self) -> PathBuf {

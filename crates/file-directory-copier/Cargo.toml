@@ -2,11 +2,12 @@
 name = "file_directory_copier"
 version = "0.1.0"
 edition = "2024"
-description = "Safe synchronous copying and moving of files and directories"
+description = "Safe asynchronous copying and moving of files and directories"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
 regex = "1"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "rt", "rt-multi-thread"] }
 
 [dev-dependencies]
 tempfile = "3"

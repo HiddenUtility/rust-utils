@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::sync;
+use crate::asynchronous;
 
 /// Recursively copies or moves a directory tree.
 ///
@@ -30,10 +30,12 @@ impl DirectoryCopier {
         }
     }
 
-    /// Copies the directory tree, leaving the source directory in place.
+    /// Asynchronously copies the directory tree, leaving the source
+    /// directory in place.
     ///
     /// The copy is staged to a temporary directory and committed to the
-    /// destination only after the copy fully succeeds.
+    /// destination only after the copy fully succeeds. A Tokio runtime is
+    /// required to await this method.
     ///
     /// # Errors
     ///
@@ -41,15 +43,16 @@ impl DirectoryCopier {
     /// file, the destination cannot be created, or the destination is the
     /// same as, or located inside, the source. A failed copy never removes
     /// the source directory.
-    pub fn copy(&self) -> std::io::Result<()> {
-        sync::copy_directory(&self.dir_path, &self.dest_path, &[], &[])
+    pub async fn copy_async(&self) -> std::io::Result<()> {
+        asynchronous::copy_directory(&self.dir_path, &self.dest_path, &[], &[]).await
     }
 
-    /// Copies the directory tree and removes the source directory afterwards.
+    /// Asynchronously copies the directory tree and removes the source
+    /// directory afterwards.
     ///
     /// If removing the source directory fails, an error is returned and the
     /// copied destination is kept.
-    pub fn move_dir(&self) -> std::io::Result<()> {
-        sync::move_directory(&self.dir_path, &self.dest_path, &[], &[])
+    pub async fn move_dir_async(&self) -> std::io::Result<()> {
+        asynchronous::move_directory(&self.dir_path, &self.dest_path, &[], &[]).await
     }
 }
