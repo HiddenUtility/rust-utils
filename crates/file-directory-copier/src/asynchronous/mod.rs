@@ -167,7 +167,8 @@ pub(crate) async fn replace_with_backup(temp_path: &Path, dest: &Path) -> io::Re
         ));
     }
 
-    remove_path(&backup, backup_is_directory(&backup).await).await
+    remove_path(&backup, backup_is_directory(&backup).await)
+        .await
         .map_err(|error| error::wrap(error, "remove backup", &backup))
 }
 

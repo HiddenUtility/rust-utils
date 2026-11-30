@@ -33,7 +33,10 @@ async fn test_copy_should_copy_regular_directory() {
     build_tree(&source);
     let dest = tmp.path().join("destination").join("backup");
 
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     assert_copied_tree(&dest);
 }
@@ -50,7 +53,10 @@ async fn test_copy_should_preserve_nested_structure() {
     .unwrap();
     let dest = tmp.path().join("dest");
 
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     assert!(dest.join("l1").join("l2").join("l3").is_dir());
     assert_eq!(
@@ -66,7 +72,10 @@ async fn test_copy_should_copy_empty_directory() {
     fs::create_dir_all(&source).unwrap();
     let dest = tmp.path().join("empty_dest");
 
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     assert!(dest.is_dir());
     assert_eq!(fs::read_dir(&dest).unwrap().count(), 0);
@@ -81,7 +90,10 @@ async fn test_copy_should_replace_existing_destination_directory() {
     fs::create_dir_all(&dest).unwrap();
     fs::write(dest.join("stale.txt"), "stale").unwrap();
 
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     assert!(!dest.join("stale.txt").exists());
     assert_copied_tree(&dest);
@@ -97,7 +109,10 @@ async fn test_copy_should_remove_preexisting_temp_directory() {
     fs::create_dir_all(&stale_temp).unwrap();
     fs::write(stale_temp.join("junk.txt"), "junk").unwrap();
 
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     assert!(!stale_temp.exists());
     assert_copied_tree(&dest);
@@ -107,7 +122,9 @@ async fn test_copy_should_remove_preexisting_temp_directory() {
 async fn test_copy_should_fail_when_source_is_missing() {
     let tmp = tempfile::tempdir().unwrap();
 
-    let result = DirectoryCopier::new(tmp.path().join("nope"), tmp.path().join("dest")).copy_async().await;
+    let result = DirectoryCopier::new(tmp.path().join("nope"), tmp.path().join("dest"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copy of a missing source directory must fail");
     assert_eq!(err.kind(), ErrorKind::NotFound);
@@ -120,7 +137,8 @@ async fn test_copy_should_keep_source_directory() {
     build_tree(&source);
 
     DirectoryCopier::new(source.clone(), tmp.path().join("dest"))
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(source.is_dir());
@@ -135,7 +153,8 @@ async fn test_move_should_remove_source_after_copy() {
     let dest = tmp.path().join("dest");
 
     DirectoryCopier::new(source.clone(), dest.clone())
-        .move_dir_async().await
+        .move_dir_async()
+        .await
         .unwrap();
 
     assert!(!source.exists());
@@ -150,7 +169,9 @@ async fn test_move_should_keep_source_when_destination_is_unavailable() {
     let blocker = tmp.path().join("blocker");
     fs::write(&blocker, "i am a file, not a directory").unwrap();
 
-    let result = DirectoryCopier::new(source.clone(), blocker.join("sub")).move_dir_async().await;
+    let result = DirectoryCopier::new(source.clone(), blocker.join("sub"))
+        .move_dir_async()
+        .await;
 
     assert!(
         result.is_err(),
@@ -165,7 +186,9 @@ async fn test_copy_should_fail_when_destination_is_inside_source() {
     let source = tmp.path().join("source");
     build_tree(&source);
 
-    let result = DirectoryCopier::new(source.clone(), source.join("inner")).copy_async().await;
+    let result = DirectoryCopier::new(source.clone(), source.join("inner"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("destination inside the source directory must fail");
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
@@ -178,7 +201,9 @@ async fn test_copy_should_fail_when_source_and_destination_are_the_same() {
     let source = tmp.path().join("source");
     build_tree(&source);
 
-    let result = DirectoryCopier::new(source.clone(), tmp.path().join("source")).copy_async().await;
+    let result = DirectoryCopier::new(source.clone(), tmp.path().join("source"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copying a directory onto itself must fail");
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
@@ -200,7 +225,10 @@ async fn test_copy_should_copy_symlinks_itself() {
     symlink(&outside_dir, source.join("dir_link")).unwrap();
 
     let dest = tmp.path().join("dest");
-    DirectoryCopier::new(source, dest.clone()).copy_async().await.unwrap();
+    DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await
+        .unwrap();
 
     let file_link = dest.join("file_link");
     assert!(
@@ -231,7 +259,8 @@ async fn test_copy_should_not_follow_cyclic_symlink() {
 
     let dest = tmp.path().join("dest");
     DirectoryCopier::new(source.clone(), dest.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     let loop_link = dest.join("sub").join("loop_link");
@@ -269,7 +298,9 @@ async fn test_copy_should_fail_on_special_file_and_clean_temp() {
     fs::create_dir_all(&dest).unwrap();
     fs::write(dest.join("stale.txt"), "stale").unwrap();
 
-    let result = DirectoryCopier::new(source, dest.clone()).copy_async().await;
+    let result = DirectoryCopier::new(source, dest.clone())
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copying a directory containing a FIFO must fail");
     assert_eq!(err.kind(), ErrorKind::Unsupported);

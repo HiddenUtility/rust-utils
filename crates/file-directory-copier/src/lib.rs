@@ -28,12 +28,12 @@
 //! }
 //! ```
 
+pub(crate) mod asynchronous;
 pub mod directory_copier;
 pub(crate) mod error;
 pub mod file_copier;
 pub mod filtered_directory_copier;
 pub mod options;
-pub(crate) mod asynchronous;
 
 pub use directory_copier::DirectoryCopier;
 pub use file_copier::FileCopier;

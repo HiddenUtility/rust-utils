@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use crate::asynchronous;
 use crate::FilteredDirectoryOptions;
+use crate::asynchronous;
 
 /// Recursively copies or moves a directory, excluding files and directories
 /// whose names match configured regular expressions.

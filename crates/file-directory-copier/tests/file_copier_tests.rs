@@ -21,7 +21,8 @@ async fn test_copy_regular_file_contents_match() {
     let dest_dir = root.path().join("destination");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -37,7 +38,8 @@ async fn test_copy_creates_missing_destination_dir() {
     let dest_dir = root.path().join("a").join("b").join("c");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -55,7 +57,8 @@ async fn test_copy_replaces_existing_same_name_file() {
     fs::write(dest_dir.join("data.txt"), "old content").expect("write old dest");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -69,7 +72,9 @@ async fn test_copy_missing_source_returns_error() {
     let root = tempfile::tempdir().expect("tempdir");
     let missing = root.path().join("nope.txt");
 
-    let result = FileCopier::new(missing, root.path().join("out")).copy_async().await;
+    let result = FileCopier::new(missing, root.path().join("out"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copy of missing source must fail");
     assert_eq!(err.kind(), ErrorKind::NotFound);
@@ -84,7 +89,8 @@ async fn test_copy_removes_preexisting_temp_file() {
     fs::write(dest_dir.join("data.txt.temp"), "stale temp").expect("write stale temp");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert!(
@@ -117,7 +123,8 @@ async fn test_copy_preserves_source_file() {
     let source = make_source(root.path(), "keep me");
 
     FileCopier::new(source.clone(), root.path().join("destination"))
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert!(source.exists());
@@ -131,7 +138,8 @@ async fn test_move_removes_source_after_copy() {
     let dest_dir = root.path().join("destination");
 
     FileCopier::new(source.clone(), dest_dir.clone())
-        .move_file_async().await
+        .move_file_async()
+        .await
         .expect("move should succeed");
 
     assert!(!source.exists(), "source must be removed");
@@ -148,7 +156,9 @@ async fn test_move_destination_creation_failure_preserves_source() {
     fs::write(root.path().join("blocked"), "blocker").expect("write blocker");
     let dest_dir = root.path().join("blocked").join("out");
 
-    let result = FileCopier::new(source.clone(), dest_dir).move_file_async().await;
+    let result = FileCopier::new(source.clone(), dest_dir)
+        .move_file_async()
+        .await;
 
     assert!(result.is_err(), "move must fail");
     assert!(source.exists(), "source must be preserved");
@@ -159,7 +169,9 @@ async fn test_copy_same_path_rejected() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "self");
 
-    let result = FileCopier::new(source, root.path().join("source")).copy_async().await;
+    let result = FileCopier::new(source, root.path().join("source"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copy onto itself must fail");
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
@@ -176,7 +188,8 @@ async fn test_copy_symlink_copies_link_itself() {
 
     let dest_dir = root.path().join("destination");
     FileCopier::new(link.clone(), dest_dir.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     let dest_link = dest_dir.join("link.txt");
@@ -205,7 +218,9 @@ async fn test_move_source_removal_failure_keeps_destination() {
     let dest_dir = root.path().join("destination");
 
     fs::set_permissions(&source_dir, fs::Permissions::from_mode(0o500)).expect("lock source dir");
-    let result = FileCopier::new(source, dest_dir.clone()).move_file_async().await;
+    let result = FileCopier::new(source, dest_dir.clone())
+        .move_file_async()
+        .await;
     fs::set_permissions(&source_dir, fs::Permissions::from_mode(0o700)).expect("unlock source dir");
 
     let err = result.expect_err("source removal must fail");

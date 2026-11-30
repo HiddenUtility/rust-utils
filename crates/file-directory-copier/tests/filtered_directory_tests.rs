@@ -28,7 +28,8 @@ async fn test_exclude_file_should_exclude_matching_files() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join("logs").join("app.log").exists());
@@ -46,7 +47,8 @@ async fn test_exclude_dir_should_exclude_matching_directory() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^target$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join("target").exists());
@@ -62,7 +64,8 @@ async fn test_exclude_dir_should_exclude_entire_subtree() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^\.git$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join(".git").exists());
@@ -83,7 +86,8 @@ async fn test_exclude_should_apply_multiple_patterns() {
         .unwrap()
         .exclude_dir(r"^\.git$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("src").join("main.rs").is_file());
@@ -137,7 +141,8 @@ async fn test_copy_should_copy_empty_directories_when_not_excluded() {
     let dest = tmp.path().join("backup").join("project");
 
     FilteredDirectoryCopier::new(source, dest.clone())
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("empty").is_dir());
@@ -159,7 +164,8 @@ async fn test_exclude_should_match_file_and_directory_names_independently() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^notes_dir$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("notes").is_file());
@@ -178,7 +184,8 @@ async fn test_exclude_file_should_keep_parent_directory() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("logs").is_dir());
@@ -203,7 +210,8 @@ async fn test_copy_should_apply_file_patterns_to_symlinks() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy_async().await
+        .copy_async()
+        .await
         .unwrap();
 
     // The symlink (treated as a file entry) is excluded by name; real.txt stays.
@@ -221,7 +229,8 @@ async fn test_move_should_remove_source_after_filtered_copy() {
     FilteredDirectoryCopier::new(source.clone(), dest.clone())
         .exclude_dir(r"^target$")
         .unwrap()
-        .move_dir_async().await
+        .move_dir_async()
+        .await
         .unwrap();
 
     assert!(!source.exists());

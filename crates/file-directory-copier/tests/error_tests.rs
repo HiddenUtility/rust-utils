@@ -9,7 +9,8 @@ async fn test_error_should_report_missing_source_with_path() {
     let missing = tmp.path().join("source").join("ghost.txt");
 
     let err = FileCopier::new(missing.clone(), tmp.path().join("dest"))
-        .copy_async().await
+        .copy_async()
+        .await
         .expect_err("missing source must fail");
 
     assert_eq!(err.kind(), ErrorKind::NotFound);
@@ -27,7 +28,8 @@ async fn test_error_should_report_same_path_copy_as_invalid_input() {
     fs::write(&source, "data").unwrap();
 
     let err = FileCopier::new(source, source_dir)
-        .copy_async().await
+        .copy_async()
+        .await
         .expect_err("same-path copy must fail");
 
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
@@ -42,7 +44,8 @@ async fn test_error_should_report_destination_inside_source_as_invalid_input() {
     fs::write(source.join("a.txt"), "a").unwrap();
 
     let err = DirectoryCopier::new(source.clone(), source.join("inner"))
-        .copy_async().await
+        .copy_async()
+        .await
         .expect_err("destination inside source must fail");
 
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
@@ -72,7 +75,8 @@ async fn test_error_should_preserve_original_error_kind_when_copy_fails() {
     let missing = tmp.path().join("source").join("ghost.txt");
 
     let err = FileCopier::new(missing, tmp.path().join("dest"))
-        .copy_async().await
+        .copy_async()
+        .await
         .expect_err("missing source must fail");
 
     assert_eq!(err.kind(), ErrorKind::NotFound);
@@ -96,7 +100,8 @@ async fn test_error_should_report_unsupported_special_file() {
     }
 
     let err = DirectoryCopier::new(source, tmp.path().join("dest"))
-        .copy_async().await
+        .copy_async()
+        .await
         .expect_err("special file must fail");
 
     assert_eq!(err.kind(), ErrorKind::Unsupported);
@@ -111,7 +116,8 @@ async fn test_error_should_report_directory_removal_failure_for_special_file() {
     let missing = tmp.path().join("does-not-exist");
 
     let err = DirectoryCopier::new(missing, tmp.path().join("dest"))
-        .move_dir_async().await
+        .move_dir_async()
+        .await
         .expect_err("moving a missing source must fail");
 
     assert!(matches!(err.kind(), ErrorKind::NotFound));
