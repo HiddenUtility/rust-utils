@@ -14,14 +14,15 @@ fn make_source(root: &Path, contents: &str) -> PathBuf {
     file
 }
 
-#[test]
-fn test_copy_regular_file_contents_match() {
+#[tokio::test]
+async fn test_copy_regular_file_contents_match() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "hello world");
     let dest_dir = root.path().join("destination");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -30,14 +31,15 @@ fn test_copy_regular_file_contents_match() {
     );
 }
 
-#[test]
-fn test_copy_creates_missing_destination_dir() {
+#[tokio::test]
+async fn test_copy_creates_missing_destination_dir() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "nested");
     let dest_dir = root.path().join("a").join("b").join("c");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -46,8 +48,8 @@ fn test_copy_creates_missing_destination_dir() {
     );
 }
 
-#[test]
-fn test_copy_replaces_existing_same_name_file() {
+#[tokio::test]
+async fn test_copy_replaces_existing_same_name_file() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "new content");
     let dest_dir = root.path().join("destination");
@@ -55,7 +57,8 @@ fn test_copy_replaces_existing_same_name_file() {
     fs::write(dest_dir.join("data.txt"), "old content").expect("write old dest");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert_eq!(
@@ -64,19 +67,21 @@ fn test_copy_replaces_existing_same_name_file() {
     );
 }
 
-#[test]
-fn test_copy_missing_source_returns_error() {
+#[tokio::test]
+async fn test_copy_missing_source_returns_error() {
     let root = tempfile::tempdir().expect("tempdir");
     let missing = root.path().join("nope.txt");
 
-    let result = FileCopier::new(missing, root.path().join("out")).copy();
+    let result = FileCopier::new(missing, root.path().join("out"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copy of missing source must fail");
     assert_eq!(err.kind(), ErrorKind::NotFound);
 }
 
-#[test]
-fn test_copy_removes_preexisting_temp_file() {
+#[tokio::test]
+async fn test_copy_removes_preexisting_temp_file() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "fresh");
     let dest_dir = root.path().join("destination");
@@ -84,7 +89,8 @@ fn test_copy_removes_preexisting_temp_file() {
     fs::write(dest_dir.join("data.txt.temp"), "stale temp").expect("write stale temp");
 
     FileCopier::new(source, dest_dir.clone())
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert!(
@@ -97,41 +103,43 @@ fn test_copy_removes_preexisting_temp_file() {
     );
 }
 
-#[test]
-fn test_copy_failure_when_temp_is_directory_preserves_source() {
+#[tokio::test]
+async fn test_copy_failure_when_temp_is_directory_preserves_source() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "payload");
     let dest_dir = root.path().join("destination");
     fs::create_dir(&dest_dir).expect("create dest dir");
     fs::create_dir(dest_dir.join("data.txt.temp")).expect("create wrong-type temp");
 
-    let result = FileCopier::new(source.clone(), dest_dir).copy();
+    let result = FileCopier::new(source.clone(), dest_dir).copy_async().await;
 
     assert!(result.is_err(), "copy must fail on wrong-type temp");
     assert!(source.exists(), "source must be preserved");
 }
 
-#[test]
-fn test_copy_preserves_source_file() {
+#[tokio::test]
+async fn test_copy_preserves_source_file() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "keep me");
 
     FileCopier::new(source.clone(), root.path().join("destination"))
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     assert!(source.exists());
     assert_eq!(fs::read_to_string(&source).expect("read source"), "keep me");
 }
 
-#[test]
-fn test_move_removes_source_after_copy() {
+#[tokio::test]
+async fn test_move_removes_source_after_copy() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "moving");
     let dest_dir = root.path().join("destination");
 
     FileCopier::new(source.clone(), dest_dir.clone())
-        .move_file()
+        .move_file_async()
+        .await
         .expect("move should succeed");
 
     assert!(!source.exists(), "source must be removed");
@@ -141,32 +149,36 @@ fn test_move_removes_source_after_copy() {
     );
 }
 
-#[test]
-fn test_move_destination_creation_failure_preserves_source() {
+#[tokio::test]
+async fn test_move_destination_creation_failure_preserves_source() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "stay");
     fs::write(root.path().join("blocked"), "blocker").expect("write blocker");
     let dest_dir = root.path().join("blocked").join("out");
 
-    let result = FileCopier::new(source.clone(), dest_dir).move_file();
+    let result = FileCopier::new(source.clone(), dest_dir)
+        .move_file_async()
+        .await;
 
     assert!(result.is_err(), "move must fail");
     assert!(source.exists(), "source must be preserved");
 }
 
-#[test]
-fn test_copy_same_path_rejected() {
+#[tokio::test]
+async fn test_copy_same_path_rejected() {
     let root = tempfile::tempdir().expect("tempdir");
     let source = make_source(root.path(), "self");
 
-    let result = FileCopier::new(source, root.path().join("source")).copy();
+    let result = FileCopier::new(source, root.path().join("source"))
+        .copy_async()
+        .await;
 
     let err = result.expect_err("copy onto itself must fail");
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
 }
 
-#[test]
-fn test_copy_symlink_copies_link_itself() {
+#[tokio::test]
+async fn test_copy_symlink_copies_link_itself() {
     let root = tempfile::tempdir().expect("tempdir");
     let source_dir = root.path().join("source");
     fs::create_dir(&source_dir).expect("create source dir");
@@ -176,7 +188,8 @@ fn test_copy_symlink_copies_link_itself() {
 
     let dest_dir = root.path().join("destination");
     FileCopier::new(link.clone(), dest_dir.clone())
-        .copy()
+        .copy_async()
+        .await
         .expect("copy should succeed");
 
     let dest_link = dest_dir.join("link.txt");
@@ -191,8 +204,8 @@ fn test_copy_symlink_copies_link_itself() {
     );
 }
 
-#[test]
-fn test_move_source_removal_failure_keeps_destination() {
+#[tokio::test]
+async fn test_move_source_removal_failure_keeps_destination() {
     if is_root_user() {
         eprintln!("skipped: permission tests are ineffective as root");
         return;
@@ -205,7 +218,9 @@ fn test_move_source_removal_failure_keeps_destination() {
     let dest_dir = root.path().join("destination");
 
     fs::set_permissions(&source_dir, fs::Permissions::from_mode(0o500)).expect("lock source dir");
-    let result = FileCopier::new(source, dest_dir.clone()).move_file();
+    let result = FileCopier::new(source, dest_dir.clone())
+        .move_file_async()
+        .await;
     fs::set_permissions(&source_dir, fs::Permissions::from_mode(0o700)).expect("unlock source dir");
 
     let err = result.expect_err("source removal must fail");

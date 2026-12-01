@@ -3,13 +3,14 @@ use std::io::ErrorKind;
 
 use file_directory_copier::{DirectoryCopier, FileCopier, FilteredDirectoryCopier};
 
-#[test]
-fn test_error_should_report_missing_source_with_path() {
+#[tokio::test]
+async fn test_error_should_report_missing_source_with_path() {
     let tmp = tempfile::tempdir().unwrap();
     let missing = tmp.path().join("source").join("ghost.txt");
 
     let err = FileCopier::new(missing.clone(), tmp.path().join("dest"))
-        .copy()
+        .copy_async()
+        .await
         .expect_err("missing source must fail");
 
     assert_eq!(err.kind(), ErrorKind::NotFound);
@@ -18,8 +19,8 @@ fn test_error_should_report_missing_source_with_path() {
     assert!(message.contains("ghost.txt"), "message: {message}");
 }
 
-#[test]
-fn test_error_should_report_same_path_copy_as_invalid_input() {
+#[tokio::test]
+async fn test_error_should_report_same_path_copy_as_invalid_input() {
     let tmp = tempfile::tempdir().unwrap();
     let source_dir = tmp.path().join("source");
     fs::create_dir_all(&source_dir).unwrap();
@@ -27,29 +28,31 @@ fn test_error_should_report_same_path_copy_as_invalid_input() {
     fs::write(&source, "data").unwrap();
 
     let err = FileCopier::new(source, source_dir)
-        .copy()
+        .copy_async()
+        .await
         .expect_err("same-path copy must fail");
 
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
     assert!(err.to_string().contains("same"), "message: {err}");
 }
 
-#[test]
-fn test_error_should_report_destination_inside_source_as_invalid_input() {
+#[tokio::test]
+async fn test_error_should_report_destination_inside_source_as_invalid_input() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("source");
     fs::create_dir_all(&source).unwrap();
     fs::write(source.join("a.txt"), "a").unwrap();
 
     let err = DirectoryCopier::new(source.clone(), source.join("inner"))
-        .copy()
+        .copy_async()
+        .await
         .expect_err("destination inside source must fail");
 
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
 }
 
-#[test]
-fn test_error_should_report_invalid_exclusion_regex_with_pattern() {
+#[tokio::test]
+async fn test_error_should_report_invalid_exclusion_regex_with_pattern() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     fs::create_dir_all(&source).unwrap();
@@ -66,21 +69,22 @@ fn test_error_should_report_invalid_exclusion_regex_with_pattern() {
     );
 }
 
-#[test]
-fn test_error_should_preserve_original_error_kind_when_copy_fails() {
+#[tokio::test]
+async fn test_error_should_preserve_original_error_kind_when_copy_fails() {
     let tmp = tempfile::tempdir().unwrap();
     let missing = tmp.path().join("source").join("ghost.txt");
 
     let err = FileCopier::new(missing, tmp.path().join("dest"))
-        .copy()
+        .copy_async()
+        .await
         .expect_err("missing source must fail");
 
     assert_eq!(err.kind(), ErrorKind::NotFound);
 }
 
 #[cfg(unix)]
-#[test]
-fn test_error_should_report_unsupported_special_file() {
+#[tokio::test]
+async fn test_error_should_report_unsupported_special_file() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("source");
     fs::create_dir_all(&source).unwrap();
@@ -96,7 +100,8 @@ fn test_error_should_report_unsupported_special_file() {
     }
 
     let err = DirectoryCopier::new(source, tmp.path().join("dest"))
-        .copy()
+        .copy_async()
+        .await
         .expect_err("special file must fail");
 
     assert_eq!(err.kind(), ErrorKind::Unsupported);
@@ -104,14 +109,15 @@ fn test_error_should_report_unsupported_special_file() {
     assert!(message.contains("Unsupported"), "message: {message}");
 }
 
-#[test]
-fn test_error_should_report_directory_removal_failure_for_special_file() {
+#[tokio::test]
+async fn test_error_should_report_directory_removal_failure_for_special_file() {
     // Verify a failed operation still yields a descriptive io error rather than panicking.
     let tmp = tempfile::tempdir().unwrap();
     let missing = tmp.path().join("does-not-exist");
 
     let err = DirectoryCopier::new(missing, tmp.path().join("dest"))
-        .move_dir()
+        .move_dir_async()
+        .await
         .expect_err("moving a missing source must fail");
 
     assert!(matches!(err.kind(), ErrorKind::NotFound));

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use crate::FilteredDirectoryOptions;
-use crate::sync;
+use crate::asynchronous;
 
 /// Recursively copies or moves a directory, excluding files and directories
 /// whose names match configured regular expressions.
@@ -62,24 +62,30 @@ impl FilteredDirectoryCopier {
         })
     }
 
-    /// Copies the directory tree according to the exclusions, keeping the source.
-    pub fn copy(&self) -> std::io::Result<()> {
-        sync::copy_directory(
+    /// Asynchronously copies the directory tree according to the exclusions,
+    /// keeping the source. A Tokio runtime is required to await this method.
+    pub async fn copy_async(&self) -> std::io::Result<()> {
+        asynchronous::copy_directory(
             &self.dir_path,
             &self.dest_path,
             self.options.file_patterns(),
             self.options.dir_patterns(),
         )
+        .await
     }
 
-    /// Copies the directory tree according to the exclusions and removes the
-    /// source directory afterwards.
-    pub fn move_dir(&self) -> std::io::Result<()> {
-        sync::move_directory(
+    /// Asynchronously copies the directory tree according to the exclusions
+    /// and removes the source directory afterwards.
+    ///
+    /// If removing the source directory fails, an error is returned and the
+    /// copied destination is kept.
+    pub async fn move_dir_async(&self) -> std::io::Result<()> {
+        asynchronous::move_directory(
             &self.dir_path,
             &self.dest_path,
             self.options.file_patterns(),
             self.options.dir_patterns(),
         )
+        .await
     }
 }

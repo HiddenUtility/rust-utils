@@ -1,4 +1,4 @@
-//! Safe, synchronous copying and moving of files and directories.
+//! Safe, asynchronous copying and moving of files and directories.
 //!
 //! This crate provides three objects:
 //!
@@ -7,10 +7,10 @@
 //! - [`FilteredDirectoryCopier`]: directory copy/move with regex-based
 //!   exclusions.
 //!
-//! All operations are synchronous. Copies are staged through a temporary
-//! file or directory and committed to the destination only after the copy
-//! has fully succeeded, so existing output data is preserved as much as
-//! possible when a failure occurs.
+//! All operations are asynchronous and run on a Tokio runtime. Copies are
+//! staged through a temporary file or directory and committed to the
+//! destination only after the copy has fully succeeded, so existing output
+//! data is preserved as much as possible when a failure occurs.
 //!
 //! # Examples
 //!
@@ -19,18 +19,21 @@
 //!
 //! use file_directory_copier::DirectoryCopier;
 //!
-//! # fn main() -> std::io::Result<()> {
-//! DirectoryCopier::new(PathBuf::from("project"), PathBuf::from("backup/project"))
-//!     .copy()?;
-//! # Ok(()) }
+//! #[tokio::main]
+//! async fn main() -> std::io::Result<()> {
+//!     DirectoryCopier::new(PathBuf::from("project"), PathBuf::from("backup/project"))
+//!         .copy_async()
+//!         .await?;
+//!     Ok(())
+//! }
 //! ```
 
+pub(crate) mod asynchronous;
 pub mod directory_copier;
 pub(crate) mod error;
 pub mod file_copier;
 pub mod filtered_directory_copier;
 pub mod options;
-pub(crate) mod sync;
 
 pub use directory_copier::DirectoryCopier;
 pub use file_copier::FileCopier;

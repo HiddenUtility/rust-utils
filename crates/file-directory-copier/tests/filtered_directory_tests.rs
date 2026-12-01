@@ -18,8 +18,8 @@ fn build_project(root: &Path) {
     fs::write(root.join(".git").join("config"), "[core]").unwrap();
 }
 
-#[test]
-fn test_exclude_file_should_exclude_matching_files() {
+#[tokio::test]
+async fn test_exclude_file_should_exclude_matching_files() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -28,7 +28,8 @@ fn test_exclude_file_should_exclude_matching_files() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join("logs").join("app.log").exists());
@@ -36,8 +37,8 @@ fn test_exclude_file_should_exclude_matching_files() {
     assert!(!dest.join("target").join("debug").join("build.log").exists());
 }
 
-#[test]
-fn test_exclude_dir_should_exclude_matching_directory() {
+#[tokio::test]
+async fn test_exclude_dir_should_exclude_matching_directory() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -46,14 +47,15 @@ fn test_exclude_dir_should_exclude_matching_directory() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^target$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join("target").exists());
 }
 
-#[test]
-fn test_exclude_dir_should_exclude_entire_subtree() {
+#[tokio::test]
+async fn test_exclude_dir_should_exclude_entire_subtree() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -62,15 +64,16 @@ fn test_exclude_dir_should_exclude_entire_subtree() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^\.git$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(!dest.join(".git").exists());
     assert!(!dest.join(".git").join("config").exists());
 }
 
-#[test]
-fn test_exclude_should_apply_multiple_patterns() {
+#[tokio::test]
+async fn test_exclude_should_apply_multiple_patterns() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -83,7 +86,8 @@ fn test_exclude_should_apply_multiple_patterns() {
         .unwrap()
         .exclude_dir(r"^\.git$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("src").join("main.rs").is_file());
@@ -93,8 +97,8 @@ fn test_exclude_should_apply_multiple_patterns() {
     assert!(!dest.join(".git").exists());
 }
 
-#[test]
-fn test_exclude_file_should_fail_on_invalid_regex() {
+#[tokio::test]
+async fn test_exclude_file_should_fail_on_invalid_regex() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -106,8 +110,8 @@ fn test_exclude_file_should_fail_on_invalid_regex() {
     assert_eq!(err.kind(), ErrorKind::InvalidInput);
 }
 
-#[test]
-fn test_exclude_should_support_method_chaining() {
+#[tokio::test]
+async fn test_exclude_should_support_method_chaining() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -120,7 +124,7 @@ fn test_exclude_should_support_method_chaining() {
         .unwrap()
         .exclude_dir(r"^\.git$")
         .unwrap();
-    copier.copy().unwrap();
+    copier.copy_async().await.unwrap();
 
     assert!(dest.join("src").join("main.rs").is_file());
     assert!(!dest.join("logs").join("app.log").exists());
@@ -128,8 +132,8 @@ fn test_exclude_should_support_method_chaining() {
     assert!(!dest.join(".git").exists());
 }
 
-#[test]
-fn test_copy_should_copy_empty_directories_when_not_excluded() {
+#[tokio::test]
+async fn test_copy_should_copy_empty_directories_when_not_excluded() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     fs::create_dir_all(source.join("empty")).unwrap();
@@ -137,15 +141,16 @@ fn test_copy_should_copy_empty_directories_when_not_excluded() {
     let dest = tmp.path().join("backup").join("project");
 
     FilteredDirectoryCopier::new(source, dest.clone())
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("empty").is_dir());
     assert!(dest.join("root.txt").is_file());
 }
 
-#[test]
-fn test_exclude_should_match_file_and_directory_names_independently() {
+#[tokio::test]
+async fn test_exclude_should_match_file_and_directory_names_independently() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     fs::create_dir_all(&source).unwrap();
@@ -159,15 +164,16 @@ fn test_exclude_should_match_file_and_directory_names_independently() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_dir(r"^notes_dir$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("notes").is_file());
     assert!(!dest.join("notes_dir").exists());
 }
 
-#[test]
-fn test_exclude_file_should_keep_parent_directory() {
+#[tokio::test]
+async fn test_exclude_file_should_keep_parent_directory() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     fs::create_dir_all(source.join("logs")).unwrap();
@@ -178,7 +184,8 @@ fn test_exclude_file_should_keep_parent_directory() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     assert!(dest.join("logs").is_dir());
@@ -187,8 +194,8 @@ fn test_exclude_file_should_keep_parent_directory() {
 }
 
 #[cfg(unix)]
-#[test]
-fn test_copy_should_apply_file_patterns_to_symlinks() {
+#[tokio::test]
+async fn test_copy_should_apply_file_patterns_to_symlinks() {
     let tmp = tempfile::tempdir().unwrap();
     let outside = tmp.path().join("outside.txt");
     fs::write(&outside, "outside").unwrap();
@@ -203,7 +210,8 @@ fn test_copy_should_apply_file_patterns_to_symlinks() {
     FilteredDirectoryCopier::new(source, dest.clone())
         .exclude_file(r"\.log$")
         .unwrap()
-        .copy()
+        .copy_async()
+        .await
         .unwrap();
 
     // The symlink (treated as a file entry) is excluded by name; real.txt stays.
@@ -211,8 +219,8 @@ fn test_copy_should_apply_file_patterns_to_symlinks() {
     assert!(dest.join("real.txt").is_file());
 }
 
-#[test]
-fn test_move_should_remove_source_after_filtered_copy() {
+#[tokio::test]
+async fn test_move_should_remove_source_after_filtered_copy() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("project");
     build_project(&source);
@@ -221,7 +229,8 @@ fn test_move_should_remove_source_after_filtered_copy() {
     FilteredDirectoryCopier::new(source.clone(), dest.clone())
         .exclude_dir(r"^target$")
         .unwrap()
-        .move_dir()
+        .move_dir_async()
+        .await
         .unwrap();
 
     assert!(!source.exists());
