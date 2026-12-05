@@ -4,6 +4,9 @@ use regex::Regex;
 
 use crate::error;
 
+/// The maximum valid Deflate compression level.
+const MAX_COMPRESSION_LEVEL: u32 = 9;
+
 /// Settings for [`ConfigurableDirectoryZipCompressor`](crate::ConfigurableDirectoryZipCompressor).
 ///
 /// Patterns are compiled when they are added and are matched against the
@@ -32,24 +35,52 @@ impl ZipOptions {
     }
 
     /// Sets the compression level and returns the updated options.
+    ///
+    /// Returns an error with [`std::io::ErrorKind::InvalidInput`] when the
+    /// level is outside the 0-9 range.
     pub fn with_compression_level(self, level: u32) -> std::io::Result<Self> {
-        let _ = (level, &self);
-        Ok(self)
+        if level > MAX_COMPRESSION_LEVEL {
+            return Err(error::invalid_input(format!(
+                "Compression level {level} is out of range; expected a value between 0 and {MAX_COMPRESSION_LEVEL}"
+            )));
+        }
+        Ok(Self {
+            compression_level: level,
+            ..self
+        })
     }
 
     /// Adds a file-name exclusion pattern and returns the updated options.
+    ///
+    /// Returns an error with [`std::io::ErrorKind::InvalidInput`] when the
+    /// pattern is not a valid regular expression.
     pub fn with_exclude_file_pattern(self, pattern: impl Into<String>) -> std::io::Result<Self> {
-        let _ = (pattern, &self);
-        Ok(self)
+        let pattern = pattern.into();
+        let regex = compile(&pattern)?;
+        let mut patterns = self.exclude_file_patterns;
+        patterns.push(regex);
+        Ok(Self {
+            exclude_file_patterns: patterns,
+            ..self
+        })
     }
 
     /// Adds a directory-name exclusion pattern and returns the updated options.
+    ///
+    /// Returns an error with [`std::io::ErrorKind::InvalidInput`] when the
+    /// pattern is not a valid regular expression.
     pub fn with_exclude_directory_pattern(
         self,
         pattern: impl Into<String>,
     ) -> std::io::Result<Self> {
-        let _ = (pattern, &self);
-        Ok(self)
+        let pattern = pattern.into();
+        let regex = compile(&pattern)?;
+        let mut patterns = self.exclude_directory_patterns;
+        patterns.push(regex);
+        Ok(Self {
+            exclude_directory_patterns: patterns,
+            ..self
+        })
     }
 
     pub(crate) fn compression_level(&self) -> u32 {
